@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Asistencia Facial</title>
+    <style>
+        :root {
+            --primary: #3498db;
+            --secondary: #2c3e50;
+            --success: #27ae60;
+            --danger: #e74c3c;
+            --warning: #f39c12;
+            --info: #2980b9;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .tabs {
+            display: flex;
+            margin-bottom: 30px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .tab {
+            flex: 1;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        .tab.active {
+            background: var(--primary);
+            font-weight: bold;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .employee-card {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .camera-section {
+            text-align: center;
+            margin: 20px 0;
+        }
+        
+        #video {
+            width: 100%;
+            max-width: 400px;
+            height: 300px;
+            border: 3px solid white;
+            border-radius: 15px;
+            background: #000;
+            display: none;
+        }
+        
+        .btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 25px;
+            font-size: 1.1em;
+            cursor: pointer;
+            margin: 10px;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+        
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .status-message {
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            text-align: center;
+        }
+        
+        .status-success {
+            background: rgba(39, 174, 96, 0.3);
+            border-left: 4px solid var(--success);
+        }
+        
+        .status-error {
+            background: rgba(231, 76, 60, 0.3);
+            border-left: 4px solid var(--danger);
+        }
+        
+        .status-warning {
+            background: rgba(243, 156, 18, 0.3);
+            border-left: 4px solid var(--warning);
+        }
+        
+        .history-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 10px;
+        }
+        
+        .form-group {
+            margin: 15px 0;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.9);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header" style="text-align: center; margin-bottom: 30px;">
+            <h1>👥 Sistema de Asistencia Facial</h1>
+            <p>Registro y control de asistencia con reconocimiento facial</p>
+        </div>
+        
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('attendance')">📋 Control de Asistencia</div>
+            <div class="tab" onclick="switchTab('register')">👤 Registrar Empleado</div>
+            <div class="tab" onclick="switchTab('history')">📊 Historial</div>
+        </div>
+        
+        <!-- Pestaña de Control de Asistencia -->
+        <div id="tab-attendance" class="tab-content active">
+            <div class="employee-card">
+                <h2 id="currentEmployee">Esperando verificación...</h2>
+                <div id="employeeDetails"></div>
+            </div>
+            
+            <div class="camera-section">
+                <video id="video" autoplay playsinline></video>
+                <br>
+                <button class="btn btn-primary" onclick="toggleCamera()" id="btnCamera">
+                    📷 Activar Cámara
+                </button>
+            </div>
+            
+            <div style="text-align: center; margin: 20px 0;">
+                <button class="btn btn-success" onclick="registerAttendance('entry')" id="btnEntry">
+                    ✅ Registrar Entrada
+                </button>
+                <button class="btn btn-danger" onclick="registerAttendance('exit')" id="btnExit">
+                    🏁 Registrar Salida
+                </button>
+            </div>
+            
+            <div id="attendanceStatus" class="status-message" style="display: none;"></div>
+        </div>
+        
+        <!-- Pestaña de Registro de Empleado -->
+        <div id="tab-register" class="tab-content">
+            <h2>👤 Registrar Nuevo Empleado</h2>
+            
+            <div class="form-group">
+                <label for="employeeId">ID de Empleado:</label>
+                <input type="text" id="employeeId" placeholder="Ej: EMP-001">
+            </div>
+            
+            <div class="form-group">
+                <label for="employeeName">Nombre Completo:</label>
+                <input type="text" id="employeeName" placeholder="Ej: Juan Pérez">
+            </div>
+            
+            <div class="form-group">
+                <label for="employeePosition">Cargo:</label>
+                <input type="text" id="employeePosition" placeholder="Ej: Desarrollador">
+            </div>
+            
+            <div class="form-group">
+                <label for="employeeDepartment">Departamento:</label>
+                <input type="text" id="employeeDepartment" placeholder="Ej: TI">
+            </div>
+            
+            <div class="camera-section">
+                <video id="videoRegister" autoplay playsinline></video>
+                <br>
+                <button class="btn btn-primary" onclick="toggleRegisterCamera()" id="btnCameraRegister">
+                    📷 Activar Cámara para Registro
+                </button>
+            </div>
+            
+            <div style="text-align: center; margin: 20px 0;">
+                <button class="btn btn-success" onclick="registerEmployee()" id="btnRegister">
+                    💾 Registrar Empleado
+                </button>
+            </div>
+            
+            <div id="registerStatus" class="status-message" style="display: none;"></div>
+        </div>
+        
+        <!-- Pestaña de Historial -->
+        <div id="tab-history" class="tab-content">
+            <h2>📊 Historial de Asistencia</h2>
+            <div id="attendanceHistory"></div>
+        </div>
+        
+        <div id="loading" style="text-align: center; display: none;">
+            <div style="border: 4px solid rgba(255,255,255,0.3); border-top: 4px solid white; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin: 0 auto;"></div>
+            <p>Procesando...</p>
+        </div>
+    </div>
+
+    <script>
+        // Configuración goyiarbelaez@ nueva contraseña 
+        const FACE_API_KEY = 'n21I3XeypdQgmOgJ-88Af9jUV9PxOq8Z';
+        const FACE_API_SECRET = 'PQFwtr4EQ7zzDSi9PMaAcmeJAHxzg95P';
+        const EMPLOYEES_SHEET_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRHl_PxEkh8jkoBOS0m8aertcYTvrNwjGdqZFcXd9DX4eQXZ6ulKw7cwbrApekm3S2XSsrPF-3IvDw5/pub?gid=1355170187&single=true&output=csv';
+        const APP_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxJtZKXhDmuS-r_RUzeJJcyDc-Px3SSlE3OGoT7_UWaQNbEsryGcqTD-WFpGUfKni8/exec';
+        
+        // Variables globales
+        let stream = null;
+        let registerStream = null;
+        let employees = [];
+        let currentEmployee = null;
+
+        // Inicialización
+        document.addEventListener('DOMContentLoaded', function() {
+            loadEmployees();
+        });
+
+        // Cambiar pestañas
+        function switchTab(tabName) {
+            // Ocultar todas las pestañas
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Mostrar pestaña seleccionada
+            document.getElementById(`tab-${tabName}`).classList.add('active');
+            document.querySelector(`.tab:nth-child(${['attendance', 'register', 'history'].indexOf(tabName) + 1})`).classList.add('active');
+            
+            // Cargar datos si es necesario
+            if (tabName === 'history') {
+                loadAttendanceHistory();
+            }
+        }
+
+        // Cargar empleados desde Google Sheets
+        async function loadEmployees() {
+            try {
+                const response = await fetch(EMPLOYEES_SHEET_URL);
+                const csvData = await response.text();
+                employees = parseCSV(csvData);
+                console.log('Empleados cargados:', employees);
+            } catch (error) {
+                console.error('Error cargando empleados:', error);
+            }
+        }
+
+        // Parsear CSV
+        function parseCSV(csv) {
+            const lines = csv.split('\n');
+            const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
+            
+            return lines.slice(1).map(line => {
+                const values = line.split(',').map(v => v.trim());
+                const employee = {};
+                
+                headers.forEach((header, index) => {
+                    employee[header] = values[index] || '';
+                });
+                
+                return employee;
+            });
+        }
+
+        // Control de Asistencia
+        async function registerAttendance(type) {
+            if (!stream) {
+                showAttendanceStatus('⚠️ Primero activa la cámara', 'warning');
+                return;
+            }
+            
+            showLoading(true);
+            
+            try {
+                // Capturar foto
+                const photoData = await capturePhoto(stream);
+                
+                // Detectar rostro
+                const faceData = await detectFace(photoData);
+                
+                if (!faceData.faces || faceData.faces.length === 0) {
+                    throw new Error('No se detectó ningún rostro');
+                }
+                
+                const faceToken = faceData.faces[0].face_token;
+                
+                // Buscar empleado
+                const employee = await findEmployeeByFace(faceToken);
+                
+                if (!employee) {
+                    throw new Error('Empleado no registrado. Contacta con RRHH.');
+                }
+                
+                // Registrar asistencia
+                const result = await saveAttendance(employee, type, photoData);
+                
+                showAttendanceStatus(`✅ ${type === 'entry' ? 'Entrada' : 'Salida'} registrada para ${employee.nombre || employee.name}`, 'success');
+                updateEmployeeDisplay(employee);
+                
+            } catch (error) {
+                showAttendanceStatus(`❌ Error: ${error.message}`, 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // Registrar nuevo empleado
+        async function registerEmployee() {
+            const id = document.getElementById('employeeId').value;
+            const name = document.getElementById('employeeName').value;
+            const position = document.getElementById('employeePosition').value;
+            const department = document.getElementById('employeeDepartment').value;
+            
+            if (!id || !name || !position || !department) {
+                showRegisterStatus('❌ Completa todos los campos', 'error');
+                return;
+            }
+            
+            if (!registerStream) {
+                showRegisterStatus('⚠️ Activa la cámara para capturar rostro', 'warning');
+                return;
+            }
+            
+            showLoading(true);
+            
+            try {
+                // Capturar foto
+                const photoData = await capturePhoto(registerStream);
+                
+                // Detectar rostro
+                const faceData = await detectFace(photoData);
+                
+                if (!faceData.faces || faceData.faces.length === 0) {
+                    throw new Error('No se detectó ningún rostro en la foto');
+                }
+                
+                const faceToken = faceData.faces[0].face_token;
+                
+                // Guardar empleado
+                const result = await saveEmployee({
+                    id: id,
+                    nombre: name,
+                    cargo: position,
+                    departamento: department,
+                    face_token: faceToken,
+                    fecha_registro: new Date().toISOString()
+                });
+                
+                showRegisterStatus(`✅ Empleado ${name} registrado exitosamente`, 'success');
+                
+                // Limpiar formulario
+                document.getElementById('employeeId').value = '';
+                document.getElementById('employeeName').value = '';
+                document.getElementById('employeePosition').value = '';
+                document.getElementById('employeeDepartment').value = '';
+                
+                // Recargar lista de empleados
+                await loadEmployees();
+                
+            } catch (error) {
+                showRegisterStatus(`❌ Error: ${error.message}`, 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // Funciones de Face++
+        async function detectFace(imageData) {
+            const base64Data = imageData.split(',')[1];
+            
+            const formData = new FormData();
+            formData.append('api_key', FACE_API_KEY);
+            formData.append('api_secret', FACE_API_SECRET);
+            formData.append('image_base64', base64Data);
+            formData.append('return_face_token', '1');
+            formData.append('return_attributes', 'gender,age');
+            
+            const response = await fetch('https://api-us.faceplusplus.com/facepp/v3/detect', {
+                method: 'POST',
+                body: formData
+            });
+            
+            if (!response.ok) {
+                throw new Error('Error en Face++');
+            }
+            
+            return await response.json();
+        }
+
+        async function findEmployeeByFace(faceToken) {
+            // Primero buscar en empleados cargados
+            for (const employee of employees) {
+                if (employee.face_token) {
+                    const similarity = await compareFaces(faceToken, employee.face_token);
+                    if (similarity >= 75) {
+                        return employee;
+                    }
+                }
+            }
+            
+            // Si no se encuentra, buscar en el servidor
+            try {
+                const response = await fetch(`${APP_SCRIPT_URL}?action=find_employee&face_token=${faceToken}`);
+                const result = await response.json();
+                
+                if (result.employee) {
+                    return result.employee;
+                }
+            } catch (error) {
+                console.error('Error buscando empleado:', error);
+            }
+            
+            return null;
+        }
+
+        async function compareFaces(faceToken1, faceToken2) {
+            const formData = new FormData();
+            formData.append('api_key', FACE_API_KEY);
+            formData.append('api_secret', FACE_API_SECRET);
+            formData.append('face_token1', faceToken1);
+            formData.append('face_token2', faceToken2);
+            
+            const response = await fetch('https://api-us.faceplusplus.com/facepp/v3/compare', {
+                method: 'POST',
+                body: formData
+            });
+            
+            const result = await response.json();
+            return result.confidence || 0;
+        }
+
+        // Funciones de Google Apps Script
+        async function saveEmployee(employeeData) {
+            const response = await fetch(APP_SCRIPT_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    action: 'register_employee',
+                    employee: employeeData
+                })
+            });
+            
+            return await response.json();
+        }
+
+        async function saveAttendance(employee, type, photoData) {
+            const response = await fetch(APP_SCRIPT_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    action: 'register_attendance',
+                    employee_id: employee.id,
+                    employee_name: employee.nombre || employee.name,
+                    type: type,
+                    timestamp: new Date().toISOString(),
+                    photo: photoData
+                })
+            });
+            
+            return await response.json();
+        }
+
+        async function loadAttendanceHistory() {
+            try {
+                const response = await fetch(`${APP_SCRIPT_URL}?action=get_history`);
+                const history = await response.json();
+                
+                const container = document.getElementById('attendanceHistory');
+                container.innerHTML = '';
+                
+                history.forEach(record => {
+                    const div = document.createElement('div');
+                    div.className = 'history-item';
+                    div.innerHTML = `
+                        <strong>${record.employee_name}</strong> - 
+                        ${record.type === 'entry' ? '✅ Entrada' : '🏁 Salida'}
+                        <br>
+                        <small>${new Date(record.timestamp).toLocaleString()}</small>
+                    `;
+                    container.appendChild(div);
+                });
+                
+            } catch (error) {
+                console.error('Error cargando historial:', error);
+            }
+        }
+
+        // Funciones de utilidad
+        async function capturePhoto(videoStream) {
+            const video = videoStream === stream ? document.getElementById('video') : document.getElementById('videoRegister');
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            
+            return canvas.toDataURL('image/jpeg', 0.8);
+        }
+
+        async function toggleCamera() {
+            if (stream) {
+                stopCamera();
+            } else {
+                await startCamera();
+            }
+        }
+
+        async function toggleRegisterCamera() {
+            if (registerStream) {
+                stopRegisterCamera();
+            } else {
+                await startRegisterCamera();
+            }
+        }
+
+        async function startCamera() {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                const video = document.getElementById('video');
+                video.srcObject = stream;
+                video.style.display = 'block';
+                document.getElementById('btnCamera').textContent = '📷 Desactivar Cámara';
+            } catch (error) {
+                showAttendanceStatus('❌ Error accediendo a la cámara', 'error');
+            }
+        }
+
+        async function startRegisterCamera() {
+            try {
+                registerStream = await navigator.mediaDevices.getUserMedia({ video: true });
+                const video = document.getElementById('videoRegister');
+                video.srcObject = registerStream;
+                video.style.display = 'block';
+                document.getElementById('btnCameraRegister').textContent = '📷 Desactivar Cámara';
+            } catch (error) {
+                showRegisterStatus('❌ Error accediendo a la cámara', 'error');
+            }
+        }
+
+        function stopCamera() {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+            }
+            document.getElementById('video').style.display = 'none';
+            document.getElementById('btnCamera').textContent = '📷 Activar Cámara';
+        }
+
+        function stopRegisterCamera() {
+            if (registerStream) {
+                registerStream.getTracks().forEach(track => track.stop());
+                registerStream = null;
+            }
+            document.getElementById('videoRegister').style.display = 'none';
+            document.getElementById('btnCameraRegister').textContent = '📷 Activar Cámara';
+        }
+
+        function showAttendanceStatus(message, type) {
+            const status = document.getElementById('attendanceStatus');
+            status.textContent = message;
+            status.className = `status-message status-${type}`;
+            status.style.display = 'block';
+        }
+
+        function showRegisterStatus(message, type) {
+            const status = document.getElementById('registerStatus');
+            status.textContent = message;
+            status.className = `status-message status-${type}`;
+            status.style.display = 'block';
+        }
+
+        function showLoading(show) {
+            document.getElementById('loading').style.display = show ? 'block' : 'none';
+        }
+
+        function updateEmployeeDisplay(employee) {
+            document.getElementById('currentEmployee').textContent = employee.nombre || employee.name;
+            document.getElementById('employeeDetails').innerHTML = `
+                <p>ID: ${employee.id}</p>
+                <p>Cargo: ${employee.cargo || employee.position}</p>
+                <p>Departamento: ${employee.departamento || employee.department}</p>
+            `;
+        }
+
+        // Limpieza
+        window.addEventListener('beforeunload', () => {
+            stopCamera();
+            stopRegisterCamera();
+        });
+    </script>
+</body>
+</html>
